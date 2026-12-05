@@ -43,12 +43,12 @@ function stripComments(source: string) {
 }
 
 const files = execFileSync('git', ['ls-files', '*.ts', '*.tsx'], {encoding: 'utf8'}).split('\n')
-  .filter(file => file && !file.startsWith('src/messages/') && !file.startsWith('db/migrations/'));
+  .filter(file => file && !file.startsWith('src/messages/') && !file.startsWith('db/migrations/') && file !== 'scripts/check-i18n.ts');
 
 const found: string[] = [];
 for (const file of files) {
   let code = stripComments(readFileSync(file, 'utf8'));
-  for (const text of allowed[file] ?? []) code = code.replaceAll(text, '');
+  for (const text of [...allowed[file] ?? []].sort((a, b) => b.length - a.length)) code = code.replaceAll(text, '');
   code.split('\n').forEach((line, index) => {
     if (cjk.test(line)) found.push(`${file}:${index + 1}: ${line.trim()}`);
   });

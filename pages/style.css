@@ -4,12 +4,14 @@
   角は丸めず、影はずらして重ねた板で表す。装飾は文字（> _ や砂丘のアスキー）で済ませる。
 */
 :root {
-  font-family: "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --cjk: "Noto Sans JP";
+  --sans: var(--cjk), "Yu Gothic UI", Meiryo, sans-serif;
+  font-family: var(--sans);
   color: #282828;
   background: #ecebe6;
   font-size: 16px;
   font-synthesis: none;
-  --mono: "JetBrains Mono", "Noto Sans JP", ui-monospace, monospace;
+  --mono: "JetBrains Mono", var(--cjk), ui-monospace, monospace;
   --ink: #282828;
   --quiet: #66655f;
   --accent: #282828;
@@ -20,6 +22,9 @@
   --field: #fff;
   --sky: #8fb0d4;
 }
+/* Noto Sans JP にはハングルがなく、中国語の字形も日本語寄りになるので、その言語のときは専用の書体を先に使う。 */
+:root:lang(ko) { --cjk: "Noto Sans KR", "Noto Sans JP"; }
+:root:lang(zh) { --cjk: "Noto Sans SC", "Noto Sans JP"; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; background: #ecebe6; }
 /* 砂のような細かいノイズ。操作の邪魔にならないよう最背面に固定する。 */
@@ -63,6 +68,8 @@ p { line-height: 1.85; }
 .sidebar-footer > button { margin-left: auto; }
 .logout { background: none; color: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 4px 10px; font-family: var(--mono); font-size: .74rem; }
 .logout:hover { background: var(--ink); color: var(--paper); }
+.language { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; }
+.language select { flex: 1; min-width: 0; min-height: 32px; border: 1px solid var(--ink); border-radius: 0; padding: 4px 8px; background-color: var(--field); color: var(--ink); font-family: var(--sans); font-size: .8rem; }
 @keyframes blink { 50% { opacity: 0; } }
 .tabbar, .scrim { display: none; }
 .workspace { min-width: 0; }
@@ -172,7 +179,7 @@ kbd { font-family: var(--mono); font-size: .72rem; color: var(--quiet); backgrou
 .filters:not(:empty) { margin: 0 0 18px; }
 .filter { display: grid; gap: 5px; min-width: min(100%,150px); font-family: var(--mono); font-size: .76rem; color: var(--quiet); }
 select { appearance: none; background-image: linear-gradient(45deg,transparent 50%,#282828 50%),linear-gradient(135deg,#282828 50%,transparent 50%); background-position: calc(100% - 15px) 50%,calc(100% - 10px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right: 30px !important; }
-.filter select,.field select,.field textarea,.field input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 8px 10px; min-height: 42px; background-color: var(--field); color: var(--ink); font-family: "Noto Sans JP", sans-serif; font-size: .92rem; }
+.filter select,.field select,.field textarea,.field input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 8px 10px; min-height: 42px; background-color: var(--field); color: var(--ink); font-family: var(--sans); font-size: .92rem; }
 .history { border-bottom: 1px dashed var(--line); }
 .history:last-child { border-bottom: 0; }
 .history summary { padding: 14px 3px; color: var(--ink); cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
@@ -231,6 +238,7 @@ select { appearance: none; background-image: linear-gradient(45deg,transparent 5
     padding-top: calc(22px + env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); background: #ecebe6; box-shadow: 6px 0 0 var(--sky), 7px 0 0 var(--ink);
   }
   .sidebar nav button { padding-block: 13px; font-size: .95rem; }
+  .language select { min-height: 40px; font-size: 1rem; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 4; background: #ecebe6b3; }
   .header-add, .menu-toggle { display: none; }
   .topbar {
