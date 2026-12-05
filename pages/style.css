@@ -25,6 +25,8 @@
 /* Noto Sans JP にはハングルがなく、中国語の字形も日本語寄りになるので、その言語のときは専用の書体を先に使う。 */
 :root:lang(ko) { --cjk: "Noto Sans KR", "Noto Sans JP"; }
 :root:lang(zh) { --cjk: "Noto Sans SC", "Noto Sans JP"; }
+/* :lang(zh) は zh-Hant にも当たるので、繁体字はこの後で上書きする。 */
+:root:lang(zh-Hant) { --cjk: "Noto Sans TC", "Noto Sans JP"; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; background: #ecebe6; }
 /* 砂のような細かいノイズ。操作の邪魔にならないよう最背面に固定する。 */
