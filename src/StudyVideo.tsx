@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { youtubePlayerApi } from './youtubePlayer';
 import type { Player } from './youtubePlayer';
+import { useI18n } from './I18nContext';
 import { formatPosition, videoLink, youtubeEmbedUrl, youtubeVideoId } from './model';
 import type { Entry, PlaybackPosition } from './model';
 
@@ -52,6 +53,9 @@ function saveVolume(value: number) {
 }
 
 export function StudyVideo({ note, editSource, remember, upNext, upPrev, autoplay = false, busy = false, finishHint, next, previous, keepNoting, promoted }: Props) {
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  useLayoutEffect(() => { tRef.current = t; });
   const [seconds, setSeconds] = useState(note.resumeSeconds);
   const link = videoLink({...note, resumeSeconds:seconds});
   const [embed] = useState(() => youtubeEmbedUrl(link));
@@ -97,7 +101,7 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
     url.searchParams.set('rel', '0');
     if (autostart || Number(url.searchParams.get('start')) > 0) url.searchParams.set('autoplay', '1');
     const frame = document.createElement('iframe');
-    frame.title = '学習中の動画';
+    frame.title = tRef.current.video.frameTitle;
     frame.src = url.href;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
@@ -135,7 +139,7 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
       }).catch(() => {
         if (lastAt !== at) return;
         lastSeconds = undefined;
-        if (!disposed) setWarning('再開位置を同期できませんでした。');
+        if (!disposed) setWarning(tRef.current.video.syncFailed);
       });
     }
     // 視聴者の YouTube 設定で字幕が自動表示されても、最初は消しておく。字幕モジュールは再生開始後に読み込まれるため、少し後にも確認する。
@@ -185,7 +189,7 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
       }});
     }).catch(() => {
       if (disposed) return;
-      setWarning('再開位置を自動取得できません。');
+      setWarning(tRef.current.video.autoFailed);
       // 独自の操作バーが使えないので、YouTube 標準の操作に戻す。
       url.searchParams.set('controls', '1');
       frame.src = url.href;
@@ -416,10 +420,10 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
   const stageClass = ['video-stage', custom && 'is-custom', native && 'is-native', visible ? 'controls-on' : 'controls-off', expanded && 'is-expanded'].filter(Boolean).join(' ');
   const level = muted ? 0 : volume;
   const videoId = youtubeVideoId(link);
-  const fullLabel = fullscreen || expanded ? '全画面を終了' : '全画面';
+  const fullLabel = fullscreen || expanded ? t.video.exitFullscreen : t.video.fullscreen;
 
-  return <section ref={section} className={resizing ? 'study-video resizing' : 'study-video'} aria-label="学習中の動画">
-    {embed ? <div ref={stage} className={stageClass} tabIndex={custom ? 0 : undefined} aria-label={custom ? '動画プレーヤー（スペースで再生・一時停止）' : undefined}
+  return <section ref={section} className={resizing ? 'study-video resizing' : 'study-video'} aria-label={t.video.frameTitle}>
+    {embed ? <div ref={stage} className={stageClass} tabIndex={custom ? 0 : undefined} aria-label={custom ? t.video.player : undefined}
       onKeyDown={stageKey} onPointerMove={event => {
         // 操作バーの上にマウスがある間は隠さない。
         if (event.pointerType === 'mouse') poke(!(event.target as Element).closest('.video-controls'));
@@ -439,16 +443,16 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
           }}/>
         <div className="video-controls" onPointerDown={event => poke(event.pointerType !== 'mouse')} onFocus={() => poke()}>
           <input className="video-seek" type="range" min={0} max={Math.max(time.duration, 1)} step="any" value={Math.min(time.current, time.duration || time.current)}
-            aria-label="再生位置" aria-valuetext={formatPosition(Math.floor(time.current)) + ' / ' + formatPosition(Math.floor(time.duration))}
+            aria-label={t.video.seek} aria-valuetext={formatPosition(Math.floor(time.current)) + ' / ' + formatPosition(Math.floor(time.duration))}
             onPointerDown={() => { scrubbing.current = true; }} onPointerUp={() => { scrubbing.current = false; }} onPointerCancel={() => { scrubbing.current = false; }}
             onChange={event => seek(Number(event.target.value))}/>
           <div className="video-buttons">
-            <button type="button" onClick={togglePlay} aria-label={playing ? '一時停止' : '再生'} title={playing ? '一時停止 (k)' : '再生 (k)'}>
+            <button type="button" onClick={togglePlay} aria-label={playing ? t.video.pause : t.video.play} title={(playing ? t.video.pause : t.video.play) + ' (k)'}>
               {playing ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
                 : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>}
             </button>
             <div className="video-volume">
-              <button type="button" onClick={toggleMute} aria-label={level === 0 ? 'ミュート解除' : 'ミュート'} title={level === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'}>
+              <button type="button" onClick={toggleMute} aria-label={level === 0 ? t.video.unmute : t.video.mute} title={(level === 0 ? t.video.unmute : t.video.mute) + ' (m)'}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>
                   {level === 0 ? <path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                     : <path d={level < 50 ? 'M15 8.5a5 5 0 0 1 0 7' : 'M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>}
@@ -456,14 +460,14 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
               </button>
               <input className="video-volume-range" type="range" min={0} max={100} step={1} value={level}
                 style={{'--level': level + '%'} as CSSProperties}
-                aria-label="音量" aria-valuetext={level + '%'} title="音量 (↑↓)" onChange={event => changeVolume(Number(event.target.value))}/>
+                aria-label={t.video.volume} aria-valuetext={level + '%'} title={t.video.volume + ' (↑↓)'} onChange={event => changeVolume(Number(event.target.value))}/>
             </div>
             <span className="video-time">{formatPosition(Math.floor(time.current))} / {formatPosition(Math.floor(time.duration))}</span>
             <span className="video-spacer"/>
-            <select value={rate} onChange={event => changeRate(Number(event.target.value))} aria-label="再生速度" title="再生速度">
+            <select value={rate} onChange={event => changeRate(Number(event.target.value))} aria-label={t.video.speed} title={t.video.speed}>
               {rates.map(value => <option key={value} value={value}>{value}x</option>)}
             </select>
-            <button type="button" className={captions ? 'video-cc on' : 'video-cc'} onClick={toggleCaptions} aria-pressed={captions} aria-label="字幕" title="字幕 (c)">CC</button>
+            <button type="button" className={captions ? 'video-cc on' : 'video-cc'} onClick={toggleCaptions} aria-pressed={captions} aria-label={t.video.captions} title={t.video.captions + ' (c)'}>CC</button>
             <button type="button" onClick={toggleFullscreen} aria-label={fullLabel} title={fullLabel + ' (f)'}>
               {fullscreen || expanded ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
                 : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}
@@ -471,33 +475,33 @@ export function StudyVideo({ note, editSource, remember, upNext, upPrev, autopla
           </div>
         </div>
       </>}
-      {finished && <div className="video-end" role="group" aria-label="視聴完了">
-        <p className="video-end-label">視聴完了</p>
-        <p className="video-end-next">{upNext ? <>次の動画<strong>{upNext.data.title}</strong></> : '未視聴の動画はありません'}</p>
+      {finished && <div className="video-end" role="group" aria-label={t.video.finished}>
+        <p className="video-end-label">{t.video.finished}</p>
+        <p className="video-end-next">{upNext ? <>{t.video.nextVideo}<strong>{upNext.data.title}</strong></> : t.video.noUnwatched}</p>
         <div className="video-end-actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => next(true)}>{upNext ? '次の動画へ ▶' : '次の動画を登録'}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={continueNoting}>メモを続ける</button>
-          <button type="button" className="video-end-replay" onClick={replay}>もう一度見る</button>
+          <button type="button" className="primary" disabled={busy} onClick={() => next(true)}>{upNext ? t.video.goNext : t.video.registerNext}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={continueNoting}>{t.video.keepNoting}</button>
+          <button type="button" className="video-end-replay" onClick={replay}>{t.video.replay}</button>
         </div>
         {finishHint && <p className="video-end-hint">{finishHint}</p>}
       </div>}
     </div>
       : <div className="study-video-empty">
-        <p>{link ? 'この動画は別タブで視聴できます。' : '動画URLを追加すると、ここで視聴できます。'}</p>
-        {link ? <a className="secondary" href={link} target="_blank" rel="noreferrer">動画を開く ↗</a>
-          : <button type="button" className="secondary" onClick={editSource}>動画URLを追加</button>}
+        <p>{link ? t.video.externalOnly : t.video.addUrlHint}</p>
+        {link ? <a className="secondary" href={link} target="_blank" rel="noreferrer">{t.video.open}</a>
+          : <button type="button" className="secondary" onClick={editSource}>{t.video.addUrl}</button>}
       </div>}
-    {embed && <p className="activity-caption">{warning || (seconds != null ? '再開位置 ' + formatPosition(seconds) : '再生位置は自動で保存されます。')}</p>}
-    {embed && <a className="text-button study-external" href={link} target="_blank" rel="noreferrer">YouTube で開く ↗</a>}
-    {(upPrev || upNext || completed) && <nav className="study-nav" aria-label="前後の動画">
+    {embed && <p className="activity-caption">{warning || (seconds != null ? t.video.resumeAt(formatPosition(seconds)) : t.video.autoSaved)}</p>}
+    {embed && <a className="text-button study-external" href={link} target="_blank" rel="noreferrer">{t.video.openYoutube}</a>}
+    {(upPrev || upNext || completed) && <nav className="study-nav" aria-label={t.video.navigation}>
       {upPrev ? <button type="button" className="text-button study-prev" disabled={busy} onClick={previous}
-        title={'前の動画: ' + upPrev.data.title + ' (Shift+P)'}>‹ 前 · <span>{upPrev.data.title}</span></button> : <span/>}
+        title={t.video.prevTitle(upPrev.data.title ?? '')}>‹ {t.video.prev} · <span>{upPrev.data.title}</span></button> : <span/>}
       {(upNext || completed) && <button type="button" className="text-button study-next" disabled={busy} onClick={() => next(completed)}
-        title={upNext ? '次の動画: ' + upNext.data.title + ' (Shift+N)' : undefined}>
-        {upNext ? <>次 · <span>{upNext.data.title}</span> ›</> : '次の動画を登録 ›'}
+        title={upNext ? t.video.nextTitle(upNext.data.title ?? '') : undefined}>
+        {upNext ? <>{t.video.next} · <span>{upNext.data.title}</span> ›</> : t.video.registerNextShort}
       </button>}
     </nav>}
-    <div className="study-resize" role="separator" aria-orientation="vertical" aria-label="動画の幅（ダブルクリックで元に戻す）" title="ドラッグで動画の幅を調整（ダブルクリックで元に戻す）"
+    <div className="study-resize" role="separator" aria-orientation="vertical" aria-label={t.video.resize} title={t.video.resizeHint}
       tabIndex={0} aria-valuemin={30} aria-valuemax={85} aria-valuenow={Math.round(share * 100)}
       onPointerDown={startResize} onKeyDown={resizeKey} onDoubleClick={resetSize}/>
   </section>;

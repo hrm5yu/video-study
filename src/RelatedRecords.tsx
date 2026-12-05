@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
-import { kinds } from './model';
+import { useI18n } from './I18nContext';
 import type { Entry, Link, Related } from './model';
-
-// コサイン類似度の目安。話題の違う文章でも 0.4 前後になるので、絶対値ではなく段階で表す。
-const closeness = (score: number) => score >= 0.6 ? '内容がとても近い' : score >= 0.5 ? '内容が近い' : '内容がやや近い';
 
 /**
  * 編集中の記録に関連付けた記録と、関連候補（本文の意味が近い・タイトルが本文に出てくる）を表示する。
@@ -13,6 +10,9 @@ export function RelatedRecords({entry, entries, links, open, relate}: {
   entry: Entry; entries: Entry[]; links: Link[];
   open: (entry: Entry) => void; relate: (otherId: string, linked: boolean) => Promise<void>;
 }) {
+  const { t } = useI18n();
+  // コサイン類似度の目安。話題の違う文章でも 0.4 前後になるので、絶対値ではなく段階で表す。
+  const closeness = (score: number) => score >= 0.6 ? t.related.closeVery : score >= 0.5 ? t.related.close : t.related.closeSlightly;
   const [expanded, setExpanded] = useState(false);
   const [related, setRelated] = useState<Related | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,8 +31,8 @@ export function RelatedRecords({entry, entries, links, open, relate}: {
     setLoading(true); setError('');
     fetch('/api/related?id=' + encodeURIComponent(entry.id), {cache:'no-store', signal:controller.signal})
       .then(async response => {
-        if (response.status === 401) throw new Error('ログインの有効期限が切れました。ページを再読み込みしてください。');
-        if (!response.ok) throw new Error((await response.json().catch(() => null) as {error?: string} | null)?.error ?? '関連候補を読み込めませんでした。');
+        if (response.status === 401) throw new Error(t.errors.sessionExpiredReload);
+        if (!response.ok) throw new Error((await response.json().catch(() => null) as {error?: string} | null)?.error ?? t.related.loadFailed);
         setRelated(await response.json());
       })
       .catch((failure: Error) => { if (!controller.signal.aborted) setError(failure.message); })
@@ -45,30 +45,30 @@ export function RelatedRecords({entry, entries, links, open, relate}: {
     try { await relate(otherId, on); } catch (failure) { setError((failure as Error).message); } finally { setWorking(''); }
   }
   const title = (item: Entry) => <>
-    <span className="pill soft">{kinds[item.kind]}</span>
+    <span className="pill soft">{t.kinds[item.kind]}</span>
     <button type="button" className="record-title" onClick={() => open(item)}>{item.data.title}</button>
   </>;
 
   return <details className="note-fold related-records" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>関連する記録{linked.length > 0 && ` · ${linked.length}`}</summary>
+    <summary>{t.related.summary}{linked.length > 0 && ` · ${linked.length}`}</summary>
     {linked.length > 0 && <ul className="relation-list">{linked.map(item => <li key={item.id}>
       {title(item)}
-      <button type="button" className="text-button" disabled={!!working} onClick={() => void toggle(item.id, false)}>外す</button>
+      <button type="button" className="text-button" disabled={!!working} onClick={() => void toggle(item.id, false)}>{t.related.detach}</button>
     </li>)}</ul>}
-    <h4 className="relation-heading">関連候補</h4>
-    {loading && !related ? <p className="hint" role="status">候補を探しています…（初めて開いたときは、すべての記録を解析するので少し時間がかかります）</p>
+    <h4 className="relation-heading">{t.related.heading}</h4>
+    {loading && !related ? <p className="hint" role="status">{t.related.searching}</p>
       : suggestions.length ? <ul className="relation-list">{suggestions.map(item => {
         const other = byId.get(item.id)!;
         return <li key={item.id}>
           {title(other)}
-          <span className="relation-reason">{item.reason === 'mention' ? 'タイトルが本文に出てくる' : closeness(item.score ?? 0)}{item.score != null && ` · ${item.score.toFixed(2)}`}</span>
-          <button type="button" className="secondary relation-add" disabled={!!working} onClick={() => void toggle(item.id, true)}>{working === item.id ? '関連付け中…' : '関連付ける'}</button>
+          <span className="relation-reason">{item.reason === 'mention' ? t.related.mention : closeness(item.score ?? 0)}{item.score != null && ` · ${item.score.toFixed(2)}`}</span>
+          <button type="button" className="secondary relation-add" disabled={!!working} onClick={() => void toggle(item.id, true)}>{working === item.id ? t.related.attaching : t.related.attach}</button>
         </li>;
       })}</ul>
-      : related && <p className="hint">{entries.length > 1 ? '今のところ関連候補はありません。本文を書き足して保存すると、候補が見つかりやすくなります。' : 'ほかの記録を登録すると、ここに関連候補が出ます。'}</p>}
+      : related && <p className="hint">{entries.length > 1 ? t.related.none : t.related.noOthers}</p>}
     {related?.aiError && <p className="hint">{related.aiError}</p>}
-    {related && related.pending > 0 && <p className="hint">ほかに {related.pending} 件の記録をまだ解析していません。
-      <button type="button" className="text-button" disabled={loading} onClick={() => setAttempt(attempt + 1)}>続きを解析する</button></p>}
+    {related && related.pending > 0 && <p className="hint">{t.related.pending(related.pending)}
+      <button type="button" className="text-button" disabled={loading} onClick={() => setAttempt(attempt + 1)}>{t.related.analyzeMore}</button></p>}
     {error && <p className="message error" role="alert">{error}</p>}
   </details>;
 }

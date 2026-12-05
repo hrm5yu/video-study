@@ -5,6 +5,7 @@ import { db, eq, or, sql } from 'void/db';
 import { embeddings, entries, links } from '@schema';
 import { embeddingText, fieldRelations, recordText } from '../../src/model';
 import type { Entry, Related, Suggestion } from '../../src/model';
+import { requestMessages } from '../../src/requestLocale';
 
 /** 日本語を含む多言語に対応した、Workers AI の埋め込みモデル（1024次元）。 */
 const model = '@cf/baai/bge-m3';
@@ -49,6 +50,7 @@ const normalize = (text: string) => text.normalize('NFKC').toLocaleLowerCase('ja
  * 埋め込みがない記録・本文が変わった記録は、ここでまとめて作り直す。
  */
 export const GET = defineHandler(async c => {
+  const t = requestMessages(c);
   c.header('Cache-Control', 'no-store');
   const id = c.req.query('id') ?? '';
   const [all, stored, pairs] = await db.batch([
@@ -57,7 +59,7 @@ export const GET = defineHandler(async c => {
     db.select().from(links).where(or(eq(links.aId, id), eq(links.bId, id))),
   ]);
   const target = all.find(entry => entry.id === id);
-  if (!target) return c.json({error:'記録が見つかりません。ページを再読み込みしてください。'}, 404);
+  if (!target) return c.json({error:t.server.recordNotFound}, 404);
   const excluded = fieldRelations(target, all);
   excluded.add(id);
   for (const pair of pairs) excluded.add(pair.aId).add(pair.bId);
@@ -89,10 +91,10 @@ export const GET = defineHandler(async c => {
       done += group.length;
     }
   } catch (error) {
-    if (error instanceof UsageLimit) aiError = 'Workers AI の利用上限に達しました。意味の近い候補は、時間をおいて開き直すと表示されます。';
+    if (error instanceof UsageLimit) aiError = t.server.aiLimit;
     else {
-      console.error('関連候補の埋め込みを作れませんでした', error);
-      aiError = '意味の近い候補を作れませんでした。意味にもとづく候補には Workers AI が必要です。ローカルで試すときは「npx void cloudflare login」で Cloudflare にログインし、そうでなければ Cloudflare にデプロイしたアプリで開いてください。いまはタイトルが本文に出てくる記録だけを表示しています。';
+      console.error('Failed to build embeddings for related records', error);
+      aiError = t.server.aiUnavailable;
     }
   }
 

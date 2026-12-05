@@ -1,15 +1,15 @@
+/** 保存する学習状態。画面の表示は src/messages の status で訳す。 */
 export const statuses = ['未着手','視聴中','整理中','実践中','完了','復習待ち'] as const;
-
-export const labels = {
-  title: 'タイトル', url: '動画URL', status: '学習状態', watched: '視聴日', time: '再開タイムスタンプ',
-  learned: '学んだこと', important: '重要な考え方', interpretation: '自分の解釈',
-  result: '実践結果', obstacle: 'つまずき', next: '次に試すこと', body: '本文',
-  playlist: '再生リスト', noteId: '元の動画ノート', done: '課題の状態',
-} as const;
-export type Field = keyof typeof labels;
+export type Status = typeof statuses[number];
+/** 実践課題の状態として保存する値。 */
+export const doneStates = ['未完了','完了'] as const;
+export type Done = typeof doneStates[number];
+export type Field = 'title' | 'url' | 'status' | 'watched' | 'time' | 'learned' | 'important' | 'interpretation' |
+  'result' | 'obstacle' | 'next' | 'body' | 'playlist' | 'noteId' | 'done';
 export const noteFields = ['learned','important','interpretation','result','obstacle','next'] as const;
-export const kinds = {note:'動画ノート', idea:'アイデア', task:'実践課題'};
-export type Kind = keyof typeof kinds;
+export type Kind = 'note' | 'idea' | 'task';
+// 種類を先頭に付けた文章から作った埋め込みを保存済みなので、この日本語は変えない（変えると全記録を作り直すことになる）。
+const embeddingKind: Record<Kind, string> = {note:'動画ノート', idea:'アイデア', task:'実践課題'};
 export const fields: Record<Kind, readonly Field[]> = {
   note: ['title','url','playlist','status','watched','time',...noteFields],
   idea: ['title','body','noteId'],
@@ -45,7 +45,7 @@ export function recordText(entry: Entry, withTitle = true) {
 }
 /** 意味の近さを比べるときに使う文章。種類を先頭に付ける。 */
 export function embeddingText(entry: Entry) {
-  return (kinds[entry.kind] + '\n' + recordText(entry)).slice(0, 4000);
+  return (embeddingKind[entry.kind] + '\n' + recordText(entry)).slice(0, 4000);
 }
 /** 元の動画ノートの欄による、既存の関連付け（両向き）。 */
 export function fieldRelations(entry: Entry, entries: Entry[]) {
@@ -57,7 +57,7 @@ export function fieldRelations(entry: Entry, entries: Entry[]) {
 export function newEntry(kind: Kind, data: Entry['data'] = {}): Entry {
   const defaults: Entry['data'] = {};
   if (kind === 'note') defaults.status = statuses[0];
-  if (kind === 'task') defaults.done = '未完了';
+  if (kind === 'task') defaults.done = doneStates[0];
   return {id: crypto.randomUUID(), kind, data: {...defaults,...data}, review: [], revision: 0, updatedAt:''};
 }
 export function videoLink(entry: Entry) {
