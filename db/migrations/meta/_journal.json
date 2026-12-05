@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796449516277,
+      "tag": "20261205054516_majestic_leopardon",
+      "breakpoints": true
+    }
+  ]
+}

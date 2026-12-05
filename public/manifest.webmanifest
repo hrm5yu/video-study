@@ -1,0 +1,16 @@
+{
+  "name": "動画学習ノート",
+  "short_name": "学習ノート",
+  "description": "動画を見ながら学びを記録し、小さな実践につなげるノート。",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ecebe6",
+  "theme_color": "#ecebe6",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
