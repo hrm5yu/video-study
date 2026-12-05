@@ -1,5 +1,9 @@
 export const statuses = ['未着手','視聴中','整理中','実践中','完了','復習待ち'] as const;
 
+export type Status = typeof statuses[number];
+export const doneStates = ['未完了','完了'] as const;
+export type Done = typeof doneStates[number];
+
 export const labels = {
   title: 'タイトル', url: '動画URL', status: '学習状態', watched: '視聴日', time: '再開タイムスタンプ',
   learned: '学んだこと', important: '重要な考え方', interpretation: '自分の解釈',
