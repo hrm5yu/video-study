@@ -1,7 +1,8 @@
 import { defineHandler } from 'void';
 import { db, desc, eq, and } from 'void/db';
 import { changes, entries, links, playlists } from '@schema';
-import { fields, newEntry, reviewable, statuses, videoLink } from '../../src/model';
+import { doneStates, fields, newEntry, reviewable, statuses, videoLink } from '../../src/model';
+import { requestMessages } from '../../src/requestLocale';
 import type { Entry, Field, Snapshot } from '../../src/model';
 
 async function find(id: string) {
@@ -21,18 +22,19 @@ export const GET = defineHandler(async (c) => {
 });
 
 export const POST = defineHandler(async (c) => {
+  const t = requestMessages(c);
   if (c.req.header('sec-fetch-site') === 'cross-site' || !c.req.header('content-type')?.startsWith('application/json')) {
-    return c.json({error:'このリクエストは受け付けられません。'}, 415);
+    return c.json({error:t.server.rejected}, 415);
   }
   const body = await c.req.json().catch(() => null);
-  const invalid = (error = '入力内容を確認してください。') => c.json({error}, 400);
+  const invalid = (error = t.server.invalidInput) => c.json({error}, 400);
   if (!body) return invalid();
   let input = body.entry;
   if (body.fromNext) {
     if (typeof body.fromNext !== 'string') return invalid();
     const note = await find(body.fromNext);
     const next = note?.data.next?.trim();
-    if (note?.kind !== 'note' || !next) return invalid('動画ノートに「次に試すこと」を保存してください。');
+    if (note?.kind !== 'note' || !next) return invalid(t.server.needNext);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([note.id, next])));
     const id = 'next-' + Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,'0')).join('');
     const existing = await find(id);
@@ -50,25 +52,25 @@ export const POST = defineHandler(async (c) => {
     data[field] = value;
   }
   data.title = data.title?.trim();
-  if (!data.title || data.title.length > 200) return invalid('タイトルを200文字以内で入力してください。');
+  if (!data.title || data.title.length > 200) return invalid(t.server.titleLength);
   const review = [...new Set<Field>(input.review)];
   if (review.some(field => !reviewable[kind].includes(field))) return invalid();
   const before = await find(input.id);
-  const conflict = () => c.json({error:'別の画面で変更されました。ページを再読み込みしてから編集してください。'}, 409);
+  const conflict = () => c.json({error:t.server.conflict}, 409);
   if ((before?.revision ?? 0) !== input.revision || (before && before.kind !== kind)) return conflict();
   if (kind === 'note') {
     if (!statuses.some(value => value === data.status)) return invalid();
-    if (data.url && !videoLink({data} as Entry)) return invalid('動画URLは http または https で入力してください。');
-    if (data.time && !/^\d+(?::[0-5]\d){0,2}$/.test(data.time.trim())) return invalid('再開タイムスタンプは秒数、分:秒、または時:分:秒で入力してください。');
+    if (data.url && !videoLink({data} as Entry)) return invalid(t.server.urlScheme);
+    if (data.time && !/^\d+(?::[0-5]\d){0,2}$/.test(data.time.trim())) return invalid(t.server.timeFormat);
     // 再開タイムスタンプを新しく入れた「未着手」の動画は、見始めたものとして「視聴中」にする。
     if (data.playlist && !(await db.select({id:playlists.id}).from(playlists).where(eq(playlists.id, data.playlist))).length) {
-      return invalid('再生リストを選び直してください。');
+      return invalid(t.server.pickPlaylist);
     }
     if (!data.playlist) delete data.playlist;
     if (data.status === statuses[0] && data.time?.trim() && data.time !== (before?.data.time ?? '') && Number(data.time.replace(/:/g, '')) > 0) data.status = statuses[1];
   }
-  if (kind === 'task' && !['未完了','完了'].includes(data.done ?? '')) return invalid();
-  if (data.noteId && (await find(data.noteId))?.kind !== 'note') return invalid('元の動画ノートを選び直してください。');
+  if (kind === 'task' && !doneStates.some(value => value === data.done)) return invalid();
+  if (data.noteId && (await find(data.noteId))?.kind !== 'note') return invalid(t.server.pickNote);
   const manualPosition = kind === 'note' && body.resetPlayback === true;
   if (before && !manualPosition && fields[kind].every(field => (data[field] ?? '') === (before.data[field] ?? '')) &&
       review.length === before.review.length && review.every(field => before.review.includes(field))) return before;

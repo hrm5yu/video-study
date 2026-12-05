@@ -3,6 +3,7 @@ import { and, db, eq, inArray, sql } from 'void/db';
 import { changes, entries, playlists } from '@schema';
 import { maxImport, maxPlaylistVideos, newEntry, youtubePlaylistId, youtubeVideoId, youtubeWatchUrl } from '../../src/model';
 import type { Entry } from '../../src/model';
+import { requestMessages } from '../../src/requestLocale';
 
 // D1 は1つのクエリに渡せる値が100個までなので、複数行の INSERT を小分けにする。
 const chunk = <T>(items: T[], size: number) =>
@@ -14,24 +15,25 @@ const videoId = (value: unknown) => typeof value === 'string' && /^[\w-]{11}$/.t
  * 登録済みの動画は飛ばし、まだどの再生リストにも入っていなければこの再生リストに振り分ける。
  */
 export const POST = defineHandler(async c => {
+  const t = requestMessages(c);
   if (c.req.header('sec-fetch-site') === 'cross-site' || !c.req.header('content-type')?.startsWith('application/json')) {
-    return c.json({error:'このリクエストは受け付けられません。'}, 415);
+    return c.json({error:t.server.rejected}, 415);
   }
   const body = await c.req.json().catch(() => null);
   const videos: unknown = body?.videos;
   const list: unknown = body?.playlist;
   if (!Array.isArray(videos) || videos.length > maxImport ||
       videos.some(video => !videoId(video?.id) || typeof video.title !== 'string')) {
-    return c.json({error:'読み込んだ動画を確認してください。'}, 400);
+    return c.json({error:t.server.checkVideos}, 400);
   }
-  if (!list || typeof list !== 'object') return c.json({error:'再生リストを読み込み直してください。'}, 400);
+  if (!list || typeof list !== 'object') return c.json({error:t.server.reloadPlaylist}, 400);
   const {id: playlistId, title: rawTitle, videoIds} = list as Record<string, unknown>;
   const playlistTitle = typeof rawTitle === 'string' ? rawTitle.trim() : '';
   if (typeof playlistId !== 'string' || youtubePlaylistId(playlistId) !== playlistId || !Array.isArray(videoIds) ||
       !videoIds.length || videoIds.length > maxPlaylistVideos || !videoIds.every(videoId)) {
-    return c.json({error:'再生リストを読み込み直してください。'}, 400);
+    return c.json({error:t.server.reloadPlaylist}, 400);
   }
-  if (!playlistTitle || playlistTitle.length > 100) return c.json({error:'カテゴリ名を100文字以内で入力してください。'}, 400);
+  if (!playlistTitle || playlistTitle.length > 100) return c.json({error:t.server.categoryName}, 400);
   const order = [...new Set(videoIds as string[])];
   const now = new Date().toISOString();
   await db.insert(playlists).values({id:playlistId, title:playlistTitle, videoIds:order, createdAt:now, updatedAt:now})
