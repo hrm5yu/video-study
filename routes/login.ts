@@ -38,6 +38,7 @@ ${font ? `<link rel="stylesheet" href="${font}">\n` : ''}<style>
 :root{--cjk:"Noto Sans JP"}
 :root:lang(ko){--cjk:"Noto Sans KR","Noto Sans JP"}
 :root:lang(zh){--cjk:"Noto Sans SC","Noto Sans JP"}
+:root:lang(zh-Hant){--cjk:"Noto Sans TC","Noto Sans JP"}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   font-family:var(--cjk),"Yu Gothic UI",Meiryo,sans-serif;color:#282828;background:#ecebe6}

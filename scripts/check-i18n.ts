@@ -8,7 +8,7 @@ const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hang
 // 保存済みデータと互換を保つために日本語のまま持つ値。ファイルごとに、取り除く文字列を明示する。
 const allowed: Record<string, string[]> = {
   // 言語の切り替えには、それぞれの言語で書いた名前を出す。
-  'src/i18n.ts': ['日本語', '简体中文', '한국어'],
+  'src/i18n.ts': ['日本語', '简体中文', '繁體中文', '한국어'],
   'src/model.ts': [
     '未着手', '視聴中', '整理中', '実践中', '完了', '復習待ち', '未完了',
     '動画ノート', 'アイデア', '実践課題',
