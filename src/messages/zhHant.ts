@@ -260,5 +260,6 @@ export const zhHant: Messages = {
     submit: '登入',
     remember: '登入一次後，這台裝置在一段時間內不需要再次輸入。',
     failed: '使用者名稱或密碼錯誤。',
+    tooManyAttempts: '登入嘗試次數過多。請等待約1分鐘後再試一次。',
   },
 };

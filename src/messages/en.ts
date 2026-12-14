@@ -264,5 +264,6 @@ export const en: Messages = {
     submit: 'Sign in',
     remember: 'Once you sign in, you will not need to enter this again on this device for a while.',
     failed: 'Wrong username or password.',
+    tooManyAttempts: 'Too many sign-in attempts. Wait about a minute and try again.',
   },
 };

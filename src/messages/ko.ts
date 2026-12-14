@@ -260,5 +260,6 @@ export const ko: Messages = {
     submit: '로그인',
     remember: '한 번 로그인하면 이 기기에서는 한동안 입력하지 않아도 됩니다.',
     failed: '사용자 이름 또는 비밀번호가 올바르지 않습니다.',
+    tooManyAttempts: '로그인 시도가 너무 많습니다. 1분 정도 기다린 후 다시 시도해 주세요.',
   },
 };

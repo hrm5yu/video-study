@@ -260,5 +260,6 @@ export const zh: Messages = {
     submit: '登录',
     remember: '登录一次后，这台设备上暂时无需再次输入。',
     failed: '用户名或密码错误。',
+    tooManyAttempts: '登录尝试次数过多。请等待约1分钟后再试。',
   },
 };
