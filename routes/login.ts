@@ -84,7 +84,7 @@ button:active{box-shadow:none;transform:translate(1px,1px)}
 </html>`;
 }
 
-function html(c: Context, body: string, status: 200 | 401 = 200) {
+function html(c: Context, body: string, status: 200 | 401 | 429 = 200) {
   c.header('Cache-Control', 'no-store');
   c.header('X-Frame-Options', 'DENY');
   return c.html(body, status);
@@ -110,6 +110,8 @@ export const POST = defineHandler(async (c) => {
   const next = safeNext(text('next'));
   const secret = credentials();
   if (!secret) return c.text(t.server.credentialsMissing, 503);
+  const {success} = await c.env.LOGIN_RATE_LIMIT.limit({key: c.req.header('cf-connecting-ip') ?? 'unknown'});
+  if (!success) return html(c, page(requestLocale(c), next, t.login.tooManyAttempts), 429);
   const [userOk, passOk] = await Promise.all([sameText(text('username').trim(), secret.username), sameText(text('password'), secret.password)]);
   if (!userOk || !passOk) {
     await new Promise(resolve => setTimeout(resolve, 800));

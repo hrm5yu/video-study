@@ -10,6 +10,9 @@ export default defineConfig({
   },
   "cloudflare": {
     "routes": [],
+    "ratelimits": [
+      { "name": "LOGIN_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+    ],
     "workers_dev": true,
     "preview_urls": true
   }
